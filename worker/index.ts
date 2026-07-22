@@ -1,5 +1,5 @@
 const COOKIE_NAME = 'magireco_auth';
-const COOKIE_MAX_AGE = 86400 * 30; // 30 days
+const COOKIE_MAX_AGE = 86400 * 3650; // ~10 years
 
 interface Env {
   ASSETS: Fetcher;
