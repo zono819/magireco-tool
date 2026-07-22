@@ -34,13 +34,12 @@ const NORMAL_COST_PER_G = 50 / 32.6; // ベース約32.6G/50枚
 const AT_NET_PER_G = 2.6; // AT純増約2.6枚/G
 
 // ── Types ──
-type MainTab = 'total' | 'normal' | 'rush' | 'suggest' | 'reference';
+type MainTab = 'total' | 'normal' | 'suggest' | 'reference';
 type SuggestionTab = 'bb_end' | 'at_end' | 'plate' | 'voice' | 'episode' | 'story' | 'ending';
 
 const MAIN_TABS: { id: MainTab; label: string }[] = [
   { id: 'total', label: '総合' },
   { id: 'normal', label: '通常' },
-  { id: 'rush', label: 'Rush' },
   { id: 'suggest', label: '示唆' },
   { id: 'reference', label: '参考' },
 ];
@@ -612,10 +611,6 @@ const defaultData = (): GameData => ({
     at_direct: 0,
     at_pullback: 0,
     at_end_count: 0,
-    magia_attack: 0,
-    connect_chance: 0,
-    doppel_chance: 0,
-    story_count: 0,
   },
   suggestions: {
     bb_end: [],
@@ -1228,10 +1223,11 @@ export const MagiRecoTool: React.FC = () => {
             <Counter counterKey="mid_cherry" label="中段チェリー" value={c.mid_cherry} onChange={v => setCounter('mid_cherry', v)} prob={probStr(c.mid_cherry, totalG)} isDark={isDark} />
           </div>
           <div style={cardStyle}>
-            <SectionTitle title="スイカ (累計)" isDark={isDark} />
-            <Counter counterKey="suika" label="スイカ (累計/ユニメモ)" value={c.suika} onChange={v => setCounter('suika', v)} prob={probStr(c.suika, totalG)} theoretical={KOYAKU_THEORETICAL.suika} isDark={isDark} />
+            <SectionTitle title="スイカ" isDark={isDark} />
+            <Counter counterKey="suika" label="累計 (ユニメモ)" value={c.suika} onChange={v => setCounter('suika', v)} prob={probStr(c.suika, totalG)} theoretical={KOYAKU_THEORETICAL.suika} isDark={isDark} />
+            <Counter counterKey="suika_rush" label="Rush中" value={c.suika_rush || 0} onChange={v => setCounter('suika_rush', v)} isDark={isDark} />
             <div style={{ fontSize: '11px', color: mutedColor, padding: '6px 0 2px' }}>
-              通常時スイカ (CZ分母) = 累計 {c.suika || 0} − Rush {c.suika_rush || 0} = <span style={{ fontWeight: 700, color: isDark ? MR.purpleLight : MR.purple }}>{normalSuika}</span>
+              通常時スイカ (CZ分母) = {c.suika || 0} − {c.suika_rush || 0} = <span style={{ fontWeight: 700, color: isDark ? MR.purpleLight : MR.purple }}>{normalSuika}</span>
             </div>
           </div>
           <div style={cardStyle}>
@@ -1256,7 +1252,7 @@ export const MagiRecoTool: React.FC = () => {
             <div style={{ padding: '10px 0', borderBottom: `1px solid ${isDark ? 'rgba(139,92,246,0.08)' : 'rgba(139,92,246,0.06)'}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <div style={{ fontSize: '14px', fontWeight: 600, color: isDark ? '#E9D5FF' : '#1F2937' }}>通常時スイカ (CZ分母)</div>
-                <div style={{ fontSize: '11px', color: mutedColor, marginTop: '2px' }}>累計 {c.suika || 0} − Rush {c.suika_rush || 0} ・ 累計は総合タブで入力</div>
+                <div style={{ fontSize: '11px', color: mutedColor, marginTop: '2px' }}>累計 {c.suika || 0} − Rush {c.suika_rush || 0} (総合タブで入力)</div>
               </div>
               <span style={{ fontSize: '20px', fontWeight: 700, color: isDark ? MR.purpleLight : MR.purple, fontVariantNumeric: 'tabular-nums' }}>{normalSuika}</span>
             </div>
@@ -1286,28 +1282,6 @@ export const MagiRecoTool: React.FC = () => {
             <Counter counterKey="mode_sana" label="さな" value={c.mode_sana || 0} onChange={v => setCounter('mode_sana', v)} isDark={isDark} onDiffTap={openDiff} />
             <Counter counterKey="mode_felicia" label="フェリシア" value={c.mode_felicia || 0} onChange={v => setCounter('mode_felicia', v)} isDark={isDark} onDiffTap={openDiff} />
             <Counter counterKey="mode_kuroe" label="黒江" value={c.mode_kuroe || 0} onChange={v => setCounter('mode_kuroe', v)} isDark={isDark} onDiffTap={openDiff} />
-          </div>
-        </>
-      )}
-
-      {/* ラッシュ Tab */}
-      {mainTab === 'rush' && (
-        <>
-          <div style={cardStyle}>
-            <SectionTitle title="AT中イベント" isDark={isDark} />
-            <Counter counterKey="suika_rush" label="スイカ (Rush中)" value={c.suika_rush || 0} onChange={v => setCounter('suika_rush', v)} isDark={isDark} />
-            <Counter counterKey="magia_attack" label="マギアアタック" value={c.magia_attack} onChange={v => setCounter('magia_attack', v)} isDark={isDark} />
-            <Counter counterKey="connect_chance" label="コネクトチャンス" value={c.connect_chance} onChange={v => setCounter('connect_chance', v)} isDark={isDark} />
-            <Counter counterKey="doppel_chance" label="ドッペルチャンス" value={c.doppel_chance} onChange={v => setCounter('doppel_chance', v)} isDark={isDark} />
-            <Counter counterKey="story_count" label="ストーリー到達" value={c.story_count} onChange={v => setCounter('story_count', v)} isDark={isDark} />
-          </div>
-          <div style={cardStyle}>
-            <SectionTitle title="決戦神浜聖女" isDark={isDark} />
-            <Counter counterKey="kessen_count" label="発生回数" value={c.kessen_count || 0} onChange={v => setCounter('kessen_count', v)} isDark={isDark} />
-          </div>
-          <div style={cardStyle}>
-            <SectionTitle title="エンブリオ・イブ覚醒" isDark={isDark} />
-            <Counter counterKey="embryo_count" label="発生回数" value={c.embryo_count || 0} onChange={v => setCounter('embryo_count', v)} isDark={isDark} />
           </div>
         </>
       )}
