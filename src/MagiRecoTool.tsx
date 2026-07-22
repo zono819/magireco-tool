@@ -604,7 +604,7 @@ const defaultData = (): GameData => ({
     mid_cherry: 0,
     cz_magia: 0,
     cz_kuroe: 0,
-    suika_total: 0,
+    suika_rush: 0,
     bb_count: 0,
     mitama_rb: 0,
     mitama_at: 0,
@@ -693,9 +693,10 @@ const computeSettingEstimate = (data: GameData): number[] => {
   addBinomial('bb_count', c.bb_count || 0, data.normalG, 0);
   addBinomial('at_hit', c.at_hit || 0, data.normalG, 0);
 
-  // PERCENTAGE (binomial): CZ rates vs suika_total
-  addBinomial('cz_magia', c.cz_magia || 0, c.suika_total || 0, 0);
-  addBinomial('cz_kuroe', c.cz_kuroe || 0, c.suika_total || 0, 0);
+  // PERCENTAGE (binomial): CZ rates vs normal-time suika (total − rush)
+  const normalSuika = (c.suika || 0) - (c.suika_rush || 0);
+  addBinomial('cz_magia', c.cz_magia || 0, normalSuika, 0);
+  addBinomial('cz_kuroe', c.cz_kuroe || 0, normalSuika, 0);
 
   // PERCENTAGE (binomial): mitama_at — weighted average of Lv2/Lv3 (no level split available)
   {
@@ -995,6 +996,7 @@ export const MagiRecoTool: React.FC = () => {
   const openDiff = (key: string) => setDiffModal(key);
 
   const c = data.counters;
+  const normalSuika = (c.suika || 0) - (c.suika_rush || 0);
   const lastCut = data.sectionCuts.length > 0 ? data.sectionCuts[data.sectionCuts.length - 1] : null;
   const sectionNormalG = data.normalG - (lastCut?.normalG ?? 0);
   const sectionRushG = data.rushG - (lastCut?.rushG ?? 0);
@@ -1217,7 +1219,6 @@ export const MagiRecoTool: React.FC = () => {
             <Counter counterKey="strong_cherry" label="強チェリー" value={c.strong_cherry} onChange={v => setCounter('strong_cherry', v)} prob={probStr(c.strong_cherry, totalG)} theoretical={KOYAKU_THEORETICAL.strong_cherry} isDark={isDark} extraBadge={
               <span onClick={e => { e.stopPropagation(); openDiff('strong_cherry_bonus'); }} style={{ fontSize: '10px', padding: '1px 5px', borderRadius: '4px', backgroundColor: isDark ? 'rgba(16,185,129,0.15)' : 'rgba(16,185,129,0.08)', color: MR.green, fontWeight: 700, lineHeight: '1.4', cursor: 'pointer' }}>当選率</span>
             } />
-            <Counter counterKey="suika" label="スイカ" value={c.suika} onChange={v => setCounter('suika', v)} prob={probStr(c.suika, totalG)} theoretical={KOYAKU_THEORETICAL.suika} isDark={isDark} />
             <Counter counterKey="chance_a" label="チャンス目A" value={c.chance_a} onChange={v => setCounter('chance_a', v)} prob={probStr(c.chance_a, totalG)} theoretical={KOYAKU_THEORETICAL.chance_a} isDark={isDark} extraBadge={
               <span onClick={e => { e.stopPropagation(); openDiff('chance_bonus'); }} style={{ fontSize: '10px', padding: '1px 5px', borderRadius: '4px', backgroundColor: isDark ? 'rgba(16,185,129,0.15)' : 'rgba(16,185,129,0.08)', color: MR.green, fontWeight: 700, lineHeight: '1.4', cursor: 'pointer' }}>当選率</span>
             } />
@@ -1225,6 +1226,13 @@ export const MagiRecoTool: React.FC = () => {
               <span onClick={e => { e.stopPropagation(); openDiff('chance_bonus'); }} style={{ fontSize: '10px', padding: '1px 5px', borderRadius: '4px', backgroundColor: isDark ? 'rgba(16,185,129,0.15)' : 'rgba(16,185,129,0.08)', color: MR.green, fontWeight: 700, lineHeight: '1.4', cursor: 'pointer' }}>当選率</span>
             } />
             <Counter counterKey="mid_cherry" label="中段チェリー" value={c.mid_cherry} onChange={v => setCounter('mid_cherry', v)} prob={probStr(c.mid_cherry, totalG)} isDark={isDark} />
+          </div>
+          <div style={cardStyle}>
+            <SectionTitle title="スイカ (累計)" isDark={isDark} />
+            <Counter counterKey="suika" label="スイカ (累計/ユニメモ)" value={c.suika} onChange={v => setCounter('suika', v)} prob={probStr(c.suika, totalG)} theoretical={KOYAKU_THEORETICAL.suika} isDark={isDark} />
+            <div style={{ fontSize: '11px', color: mutedColor, padding: '6px 0 2px' }}>
+              通常時スイカ (CZ分母) = 累計 {c.suika || 0} − Rush {c.suika_rush || 0} = <span style={{ fontWeight: 700, color: isDark ? MR.purpleLight : MR.purple }}>{normalSuika}</span>
+            </div>
           </div>
           <div style={cardStyle}>
             <SectionTitle title="ボーナス / AT" isDark={isDark} />
@@ -1245,9 +1253,15 @@ export const MagiRecoTool: React.FC = () => {
         <>
           <div style={cardStyle}>
             <SectionTitle title="CZ (マギアチャレンジ)" isDark={isDark} />
-            <Counter counterKey="suika_total" label="スイカ成立 (通常時)" value={c.suika_total} onChange={v => setCounter('suika_total', v)} isDark={isDark} />
-            <Counter counterKey="cz_magia" label="マギアチャレンジ突入" value={c.cz_magia} onChange={v => setCounter('cz_magia', v)} prob={c.suika_total > 0 ? `${((c.cz_magia / c.suika_total) * 100).toFixed(1)}%` : '-'} isDark={isDark} onDiffTap={openDiff} />
-            <Counter counterKey="cz_kuroe" label="黒江チャレンジ突入" value={c.cz_kuroe} onChange={v => setCounter('cz_kuroe', v)} prob={c.suika_total > 0 ? `${((c.cz_kuroe / c.suika_total) * 100).toFixed(1)}%` : '-'} isDark={isDark} onDiffTap={openDiff} />
+            <div style={{ padding: '10px 0', borderBottom: `1px solid ${isDark ? 'rgba(139,92,246,0.08)' : 'rgba(139,92,246,0.06)'}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div style={{ fontSize: '14px', fontWeight: 600, color: isDark ? '#E9D5FF' : '#1F2937' }}>通常時スイカ (CZ分母)</div>
+                <div style={{ fontSize: '11px', color: mutedColor, marginTop: '2px' }}>累計 {c.suika || 0} − Rush {c.suika_rush || 0} ・ 累計は総合タブで入力</div>
+              </div>
+              <span style={{ fontSize: '20px', fontWeight: 700, color: isDark ? MR.purpleLight : MR.purple, fontVariantNumeric: 'tabular-nums' }}>{normalSuika}</span>
+            </div>
+            <Counter counterKey="cz_magia" label="マギアチャレンジ突入" value={c.cz_magia} onChange={v => setCounter('cz_magia', v)} prob={normalSuika > 0 ? `${((c.cz_magia / normalSuika) * 100).toFixed(1)}%` : '-'} isDark={isDark} onDiffTap={openDiff} />
+            <Counter counterKey="cz_kuroe" label="黒江チャレンジ突入" value={c.cz_kuroe} onChange={v => setCounter('cz_kuroe', v)} prob={normalSuika > 0 ? `${((c.cz_kuroe / normalSuika) * 100).toFixed(1)}%` : '-'} isDark={isDark} onDiffTap={openDiff} />
           </div>
           <div style={cardStyle}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -1281,6 +1295,7 @@ export const MagiRecoTool: React.FC = () => {
         <>
           <div style={cardStyle}>
             <SectionTitle title="AT中イベント" isDark={isDark} />
+            <Counter counterKey="suika_rush" label="スイカ (Rush中)" value={c.suika_rush || 0} onChange={v => setCounter('suika_rush', v)} isDark={isDark} />
             <Counter counterKey="magia_attack" label="マギアアタック" value={c.magia_attack} onChange={v => setCounter('magia_attack', v)} isDark={isDark} />
             <Counter counterKey="connect_chance" label="コネクトチャンス" value={c.connect_chance} onChange={v => setCounter('connect_chance', v)} isDark={isDark} />
             <Counter counterKey="doppel_chance" label="ドッペルチャンス" value={c.doppel_chance} onChange={v => setCounter('doppel_chance', v)} isDark={isDark} />
