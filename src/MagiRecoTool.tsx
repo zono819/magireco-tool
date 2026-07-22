@@ -915,7 +915,13 @@ const Counter: React.FC<{
           color: MR.rose, fontSize: '22px', fontWeight: 700, cursor: 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>-</button>
-        <span style={{ minWidth: '40px', textAlign: 'center', fontSize: '20px', fontWeight: 700, color: isDark ? '#F3E8FF' : '#1F2937', fontVariantNumeric: 'tabular-nums' }}>{value}</span>
+        <input
+          type="text" inputMode="numeric"
+          value={value}
+          onChange={e => { const v = parseInt(toHalfWidth(e.target.value), 10); onChange(isNaN(v) ? 0 : Math.max(0, v)); }}
+          onFocus={e => e.target.select()}
+          style={{ width: '48px', textAlign: 'center', fontSize: '20px', fontWeight: 700, color: isDark ? '#F3E8FF' : '#1F2937', fontVariantNumeric: 'tabular-nums', background: 'transparent', border: `1px solid ${isDark ? 'rgba(139,92,246,0.15)' : 'rgba(139,92,246,0.1)'}`, borderRadius: '8px', padding: '2px 0', outline: 'none' }}
+        />
         <button onClick={() => onChange(value + 1)} style={{
           width: '44px', height: '44px', borderRadius: '10px', border: 'none',
           backgroundColor: isDark ? 'rgba(16,185,129,0.15)' : 'rgba(16,185,129,0.08)',
